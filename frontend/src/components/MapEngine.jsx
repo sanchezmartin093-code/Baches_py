@@ -250,7 +250,7 @@ function MarkerClusterGroup({ potholes, handleVote }) {
       marker.bindTooltip(tooltipHtml, { 
         direction: 'top', 
         className: 'bg-transparent border-none shadow-none p-0', 
-        offset: [0, -radius - 5],
+        offset: [0, -15],
         opacity: 1
       });
 
