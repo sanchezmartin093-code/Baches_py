@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bache-Radar - Test de Cámara y GPS</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 20px; text-align: center; background-color: #f3f4f6; }
+        video { width: 100%; max-width: 400px; border-radius: 12px; margin-top: 10px; background: #000; }
+        canvas { display: none; }
+        button { background-color: #f59e0b; color: white; border: none; padding: 15px 20px; font-size: 16px; border-radius: 8px; margin: 10px 0; width: 100%; max-width: 400px; cursor: pointer; }
+        button:active { background-color: #d97706; }
+        #gps-data { background: white; padding: 15px; border-radius: 8px; margin-top: 15px; text-align: left; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .instructions { font-size: 14px; color: #4b5563; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <h2>Test: Cámara & GPS</h2>
+    <p class="instructions">Bache-Radar Paraguay - Fase 1</p>
+    
+    <button id="btn-camera">1. Activar Cámara Trasera</button>
+    <video id="video" autoplay playsinline></video>
+    <canvas id="canvas"></canvas>
+    
+    <button id="btn-gps">2. Obtener Coordenadas GPS</button>
+    <div id="gps-data">Esperando datos GPS...</div>
+
+    <script>
+        const video = document.getElementById('video');
+        const btnCamera = document.getElementById('btn-camera');
+        const btnGps = document.getElementById('btn-gps');
+        const gpsData = document.getElementById('gps-data');
+
+        // Test de Cámara (Facing Mode: environment para cámara trasera)
+        btnCamera.addEventListener('click', async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: { exact: "environment" } } 
+                });
+                video.srcObject = stream;
+            } catch (err) {
+                // Fallback si no tiene cámara trasera o falla
+                try {
+                    const fallbackStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    video.srcObject = fallbackStream;
+                    alert("No se detectó cámara trasera obligatoria, usando la cámara por defecto.");
+                } catch (fallbackErr) {
+                    alert("Error al acceder a la cámara: " + fallbackErr.message);
+                }
+            }
+        });
+
+        // Test de GPS
+        btnGps.addEventListener('click', () => {
+            if ("geolocation" in navigator) {
+                gpsData.innerHTML = "<i>Obteniendo ubicación... asegúrate de dar permisos.</i>";
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        const acc = position.coords.accuracy;
+                        
+                        // Validación de Bounding Box: Paraguay (Lat: -27.6 a -19.0 | Lng: -62.7 a -54.2)
+                        const inParaguay = (lat >= -27.6 && lat <= -19.0 && lng >= -62.7 && lng <= -54.2);
+                        
+                        gpsData.innerHTML = `
+                            <b>Latitud:</b> ${lat.toFixed(6)}<br>
+                            <b>Longitud:</b> ${lng.toFixed(6)}<br>
+                            <b>Precisión:</b> ${acc.toFixed(1)} metros<br>
+                            <br>
+                            <span style="color: ${inParaguay ? 'green' : 'red'}; font-weight: bold;">
+                                ${inParaguay ? '✅ Estás dentro de Paraguay' : '❌ Fuera de Paraguay'}
+                            </span>
+                        `;
+                    },
+                    (error) => {
+                        gpsData.innerHTML = `<span style="color: red;">Error GPS: ${error.message}</span>`;
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            } else {
+                gpsData.innerHTML = "Geolocalización no soportada en este navegador.";
+            }
+        });
+    </script>
+</body>
+</html>
